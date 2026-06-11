@@ -1,0 +1,25 @@
+﻿# Node
+node_modules/
+.env
+
+# Angular build output
+dist/
+build/
+.angular/
+
+# Logs
+npm-debug.log*
+yarn-error.log*
+
+# System
+.DS_Store
+
+# Electron build files
+release/
+win-unpacked/
+
+# Executables
+*.exe
+node.exe
+# Local database
+resume.db

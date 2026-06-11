@@ -1,0 +1,234 @@
+<div class="container mt-4">
+  <h3 class="mb-4 text-primary">Search Candidate Details</h3>
+<form class="row g-3 align-items-center mb-5" (ngSubmit)="search()">
+    <div class="col-auto">
+        <div class="input-group shadow-sm">
+            <input 
+                type="text" 
+                [(ngModel)]="searchQuery" 
+                name="searchQuery"
+                class="form-control form-control-lg border-0" 
+                placeholder="Search by Name, Job Title, or Experience..."
+                style="min-width: 480px;"
+                required
+            >
+        </div>
+    </div>
+    <div class="col-auto">
+        <button 
+            class="btn btn-primary btn-lg shadow" 
+            type="submit"
+        >
+            <i class="bi bi-search"></i> Search 
+        </button>
+    </div>
+</form>
+
+  <div *ngIf="results.length > 0 && !editMode"> 
+    <table class="table table-bordered table-striped mt-4">
+      <thead class="table-primary">
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Job Title</th>
+          <th>Experience</th>
+          <th>Skills</th>
+          <th>Phone</th>
+          <th>Current Salary</th>
+          <th>Expected Salary</th>
+          <th>Applied Position</th>
+          <th>Nationality</th>
+          <th>Resume File</th> 
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody class="table-dark">
+        <tr *ngFor="let resume of results">
+          <td>{{ resume.name }}</td>
+          <td>{{ resume.email }}</td>
+          <td>{{ resume.jobTitle }}</td>
+          <td>{{ resume.experience }} yrs</td>
+          <td>{{ resume.skills }}</td>
+          <td>{{ resume.phone }}</td>
+          <td>{{ resume.currentSalary }}</td>
+          <td>{{ resume.expectedSalary }}</td>
+          <td>{{ resume.appliedPosition }}</td>
+          <td>{{ resume.nationality }}</td>
+          
+          <td class="text-center">
+            <button 
+              class="btn btn-info btn-sm" 
+              (click)="downloadResume(resume)"
+              [disabled]="!resume.resumeFilePath"
+              title="{{ resume.resumeFilePath ? 'Download Resume' : 'File not uploaded' }}"
+            >
+              <i class="bi bi-download"></i> Download
+            </button>
+          </td>
+          
+          <td class="d-flex justify-content-center align-items-center gap-3">
+            <button class="btn btn-warning mt-3" (click)="editResume(resume)">Edit</button>
+            <button class="btn btn-danger mt-3" (click)="deleteResume(resume.id)">Delete</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  
+  <div *ngIf="results.length === 0 && searchDone" class="alert alert-info mt-3">
+    No resumes found.
+  </div>
+  
+  <hr>
+  <div class="d-flex justify-content-between mb-3">
+
+  <!-- Upload Excel -->
+  <div>
+    <input 
+      type="file" 
+      accept=".xlsx" 
+      (change)="onExcelUpload($event)" 
+      style="display:none" 
+      #excelInput>
+  
+    <button class="btn btn-success btn-lg" (click)="excelInput.click()">
+      <i class="bi bi-upload"></i> Upload Excel
+    </button>
+  </div>
+
+  <!-- Download Excel -->
+  <button class="btn btn-info btn-lg" (click)="downloadExcel()">
+    <i class="bi bi-download"></i> Download Excel
+  </button>
+</div>
+<!-- <button class="btn btn-success ms-2" (click)="downloadFilteredExcel()">
+  Download Filtered Excel
+</button> -->
+
+<hr>
+
+  <div *ngIf="editMode" class="card mt-5 shadow-lg border-warning">
+    <div class="card-header bg-primary text-dark">
+        <h4 class="mb-0">✏️ Editing Resume for: {{ editableResume?.name }}</h4>
+    </div>
+
+    <div class="card-body">
+        <form (ngSubmit)="saveEdit()" class="row g-4">
+            
+            <div class="col-12">
+                <h5 class="text-primary border-bottom pb-2 fw-bold fs-5">Personal Details</h5>
+            </div>
+            
+            <div class="col-md-4">
+                <label for="editName" class="form-label fw-bold fs-5">Name <span class="text-danger">*</span></label>
+                <input type="text" id="editName" class="form-control" 
+                        [(ngModel)]="editableResume.name" name="editName" required>
+            </div>
+
+            <div class="col-md-4">
+                <label for="editEmail" class="form-label fw-bold fs-5">Email <span class="text-danger">*</span></label>
+                <input type="email" id="editEmail" class="form-control" 
+                        [(ngModel)]="editableResume.email" name="editEmail" required>
+            </div>
+
+            <div class="col-md-4">
+                <label for="editPhone" class="form-label fw-bold fs-5">Phone</label>
+                <input type="text" id="editPhone" class="form-control" 
+                        [(ngModel)]="editableResume.phone" name="editPhone">
+            </div>
+
+            <div class="col-md-4">
+                <label for="editNationality" class="form-label fw-bold fs-5">Nationality</label>
+                <input type="text" id="editNationality" class="form-control" 
+                        [(ngModel)]="editableResume.nationality" name="editNationality">
+            </div>
+
+            <div class="col-12 mt-4">
+                <h5 class="text-primary border-bottom pb-2 fw-bold fs-5">Skills</h5>
+            </div>
+            <div class="col-12">
+                <label for="editSkills" class="form-label fw-bold fs-5">Skills (Comma-separated)</label>
+                <textarea id="editSkills" class="form-control" 
+                          [(ngModel)]="editableResume.skills" name="editSkills" rows="3"
+                          placeholder="List key skills like: Angular, Node.js, SQL, AWS"></textarea>
+            </div>
+            
+            <div class="col-12 mt-4">
+                <h5 class="text-primary border-bottom pb-2 fw-bold fs-5">Job & Experience Details</h5>
+            </div>
+
+            <div class="col-md-4">
+                <label for="editJobTitle" class="form-label fw-bold fs-5">Current Job Title</label>
+                <input type="text" id="editJobTitle" class="form-control" 
+                        [(ngModel)]="editableResume.jobTitle" name="editJobTitle">
+            </div>
+            
+            <div class="col-md-4">
+                <label for="editAppliedPosition" class="form-label fw-bold fs-5">Applied Position</label>
+                <input type="text" id="editAppliedPosition" class="form-control" 
+                        [(ngModel)]="editableResume.appliedPosition" name="editAppliedPosition">
+            </div>
+
+            <div class="col-md-4">
+                <label for="editExperience" class="form-label fw-bold fs-5">Experience (Years)</label>
+                <input type="number" id="editExperience" class="form-control" 
+                        [(ngModel)]="editableResume.experience" name="editExperience">
+            </div>
+            
+            <div class="col-12 mt-4">
+                <h5 class="text-primary border-bottom pb-2 fw-bold fs-5">Salary Information</h5>
+            </div>
+
+            <div class="col-md-6">
+                <label for="editCurrentSalary" class="form-label fw-bold fs-5">Current Salary</label>
+                <input type="number" id="editCurrentSalary" class="form-control" 
+                        [(ngModel)]="editableResume.currentSalary" name="editCurrentSalary" 
+                        placeholder="e.g., 50,000">
+            </div>
+
+            <div class="col-md-6">
+                <label for="editExpectedSalary" class="form-label fw-bold fs-5">Expected Salary</label>
+                <input type="number" id="editExpectedSalary" class="form-control" 
+                        [(ngModel)]="editableResume.expectedSalary" name="editExpectedSalary"
+                        placeholder="e.g., 65,000">
+            </div>
+
+            <div class="col-12 mt-4">
+                <h5 class="text-primary border-bottom pb-2 fw-bold fs-5">Resume File Update</h5>
+            </div>
+
+            <div class="col-12 mb-3 border p-3 rounded bg-light">
+                <label class="fw-bold fs-5 d-block mb-2">Update Resume File</label>
+                <p *ngIf="editableResume.resumeFilePath" class="small text-info">
+                    Current File: <strong>{{ editableResume.resumeFilePath }}</strong> 
+                    (Select a new file below to replace it)
+                </p>
+                <input 
+                    type="file" 
+                    class="form-control" 
+                    (change)="onFileChange($event)" 
+                    accept=".pdf, .docx"
+                    name="newResumeFile" 
+                    id="newResumeFile"
+                >
+                <p *ngIf="newFile" class="text-success small mt-1">
+                    Selected new file: <strong>{{ newFile.name }}</strong>
+                </p>
+            </div>
+            <div class="col-12 mt-2 d-flex justify-content-end gap-3">
+                <button type="button" (click)="cancelEdit()" class="btn btn-secondary btn-lg shadow-sm">
+                    <i class="bi bi-x-circle me-2 fw-bold"></i> Cancel
+                </button>
+                <button type="submit" class="btn btn-success btn-lg shadow-sm">
+                    <i class="bi bi-save me-2 fw-bold"></i> Save Changes
+                </button>
+            </div>
+        </form> 
+        </div>
+</div>
+
+<footer class="mt-5 pt-3 border-top">
+    <div class="container-fluid text-center">
+        <p class="text-muted small mb-0 fw-bold">Powered by PG INTSYS SDN BHD</p>
+    </div>
+</footer>
